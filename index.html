@@ -11,7 +11,8 @@
 /* ===== Settings (the only thing to change when moving to production) ===== */
 window.FLASH = {
   ENDPOINT:   'https://cripten.app.n8n.cloud/webhook/incidencias-form',
-  CONFIG_URL: 'https://cripten.app.n8n.cloud/webhook/incidencias-config'
+  CONFIG_URL: 'https://cripten.app.n8n.cloud/webhook/incidencias-config',
+  LOOKUP_URL: 'https://cripten.app.n8n.cloud/webhook/incidencias-consulta'
 };
 /* Find the group code and start the config request right away, in parallel with the Telegram SDK download. */
 (function () {
@@ -39,8 +40,10 @@ window.FLASH = {
 :root{--bg:#FBFAF2;--ink:#2B2418;--mut:#6F6650;--line:#A39A63;--yel:#FFE45C;--err:#B3261E;--ok:#1E7B4A}
 html,body{height:100%;background:var(--bg);color:var(--ink);font:13px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow:hidden}
 body{display:flex;flex-direction:column;padding:10px 14px calc(10px + env(safe-area-inset-bottom))}
-.top{display:flex;justify-content:flex-end;margin-bottom:8px;flex:none}
-.chip{background:var(--yel);border:1px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:700;font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex:none}
+.sbtn{display:flex;align-items:center;gap:5px;flex:none;height:28px;padding:0 10px;border:1px solid var(--ink);background:#fff;border-radius:999px;font:inherit;font-weight:700;font-size:12px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.sbtn svg{width:14px;height:14px;flex:none}
+.chip{min-width:0;background:var(--yel);border:1px solid var(--ink);border-radius:999px;padding:4px 12px;font-weight:700;font-size:12px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{flex:1;min-height:0;display:flex;flex-direction:column}
 form{display:flex;flex-direction:column;gap:7px;min-height:0}
 .hid{display:none!important}
@@ -86,6 +89,29 @@ input:focus,textarea:focus,.seg:focus-within{border-color:var(--ink);box-shadow:
 .res .acts{width:100%;max-width:260px}
 .res .acts .go{flex:1 1 0;min-width:0;padding:0 8px;margin:0;height:36px;font-size:13px;white-space:nowrap}
 .go.sec{background:#fff}
+.lnk{background:none;border:0;font:inherit;font-weight:600;font-size:12px;color:var(--ink);text-decoration:underline;cursor:pointer;margin-top:2px;padding:4px}
+#lookup{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#lookup h1{font-size:17px}#lookup h2{font-size:13px}
+.help{color:var(--mut);font-size:13px;line-height:1.35}
+.lk-search{display:flex;flex-direction:row;align-items:center;gap:8px}
+.lk-search input{flex:1;min-width:0}
+.lk-search .go{margin:0;height:34px;padding:0 14px;font-size:13px;flex:none}
+.lk-h{display:flex;justify-content:space-between;align-items:center;margin-top:2px}
+#lk-err{color:var(--err);font-size:12px;font-weight:600}
+#lk-res{display:flex;flex-direction:column;gap:6px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;display:flex;flex-direction:column;gap:5px}
+.card .kv{display:flex;gap:8px;font-size:12px}.card .k{color:var(--mut);flex:none;width:74px}.card .v{min-width:0;word-break:break-all}
+.card p{color:var(--mut);font-size:12px}
+.card .go{margin-top:2px;height:34px;font-size:13px}
+.pill{display:inline-block;align-self:flex-start;font-weight:700;font-size:11px;border-radius:999px;padding:3px 9px;border:1px solid var(--ink);white-space:nowrap;background:#fff}
+.card .pill{font-size:13px;padding:4px 12px}
+.s-processing{background:#FFF3C4}.s-in-progress{background:#FFE0A3}.s-completed,.s-solved{background:#CDEFD8}.s-not-our-props{background:#F6D3D0}
+#lk-list{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:6px;-webkit-overflow-scrolling:touch}
+.rw{display:flex;align-items:center;gap:8px;width:100%;background:#fff;border:1px solid var(--line);border-radius:10px;padding:7px 10px;text-align:left;font:inherit;color:inherit;cursor:pointer;flex:none}
+.rw .m{flex:1;min-width:0}
+.rw b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rw small{display:block;color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lk-msg{color:var(--mut);font-size:12px;text-align:center;padding:12px 6px}
 #demo{margin-top:auto;padding-top:8px;display:flex;gap:6px;align-items:center;font-size:11px;color:var(--mut)}
 #demo select{height:26px;font-size:11px;width:auto}
 @supports (-webkit-touch-callout:none){input[type=text],input[type=email],input[type=tel],textarea,select{font-size:16px}}
@@ -93,7 +119,11 @@ input:focus,textarea:focus,.seg:focus-within{border-color:var(--ink);box-shadow:
 </style>
 </head>
 <body>
-<header class="top"><div class="chip" id="chip">Support Cripten</div></header>
+<header class="top"><div class="chip" id="chip">Support Cripten</div>
+  <button type="button" class="sbtn hid" id="lk-open" aria-label="Check transaction status" title="Check transaction status">
+    <svg id="ic-s" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+    <svg id="ic-b" class="hid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg>
+    <span id="lk-open-t">Check status</span></button></header>
 <main id="main">
 <div id="ld" class="ld">Loading…</div>
 <form id="form" novalidate autocomplete="off" class="hid" data-c="">
@@ -117,13 +147,25 @@ input:focus,textarea:focus,.seg:focus-within{border-color:var(--ink);box-shadow:
   <div id="err" class="hid" role="alert"></div>
   <button type="submit" class="go" id="go">Submit request</button>
 </form>
-<section class="res hid" id="res" aria-live="polite"><div class="ic" id="res-ic">✓</div><h1 id="res-h"></h1><p id="res-p"></p><div class="st hid" id="res-s"></div><div class="tk hid" id="res-t"></div><div class="acts"><button type="button" class="go" id="res-close">Close</button><button type="button" class="go sec" id="res-new">New request</button></div></section>
+<section id="lookup" class="hid" aria-label="Check transaction status">
+  <h1>Check transaction status</h1>
+  <p class="help">Type the TXN_ID of the transaction you reported and we will show you its current status.</p>
+  <form id="lk-form" class="lk-search" novalidate autocomplete="off">
+    <input type="text" id="lk-txn" maxlength="30" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="Type the TXN_ID here" aria-label="TXN_ID">
+    <button type="submit" class="go" id="lk-go">Search</button>
+  </form>
+  <div id="lk-err" class="hid" role="alert"></div>
+  <div id="lk-res" aria-live="polite"></div>
+  <div class="lk-h"><h2>Your latest requests</h2><button type="button" class="btn2" id="lk-refresh">Refresh</button></div>
+  <div id="lk-list"></div>
+</section>
+<section class="res hid" id="res" aria-live="polite"><div class="ic" id="res-ic">✓</div><h1 id="res-h"></h1><p id="res-p"></p><div class="st hid" id="res-s"></div><div class="tk hid" id="res-t"></div><div class="acts"><button type="button" class="go" id="res-close">Close</button><button type="button" class="go sec" id="res-new">New request</button></div><button type="button" class="lnk" id="res-check">Check the status of your requests</button></section>
 <section class="res hid" id="fatal"><div class="ic" style="background:#C98A00">!</div><h1 id="fatal-h"></h1><p id="fatal-p"></p><div class="diag" id="fatal-d"></div><div class="acts"><button type="button" class="go" id="fatal-retry">Try again</button></div></section>
 <div id="demo" class="hid"><span>Demo</span><select id="demo-sel">
   <option value="ar">Argentina only</option><option value="br">Brazil only</option><option value="both">Argentina + Brazil</option>
   <option value="multi_ar">Multi-site · AR</option><option value="multi_br">Multi-site · BR</option><option value="multi_both">Multi-site · AR + BR</option></select></div>
 </main>
-<div id="ver">v4.7</div>
+<div id="ver">v4.8</div>
 <script>
 (function () {
 'use strict';
@@ -271,7 +313,7 @@ function submit(ev) {
   }).catch(function () { setBusy(false); showErr('Connection problem. Check your internet and try again.'); });
 }
 function setBusy(b) { busy = b; var g = $('go'); g.disabled = b; g.textContent = b ? 'Sending…' : 'Submit request'; }
-var STATUS_LABEL = { 'processing': 'Processing ⏳', 'in progress': 'In progress ⏳', 'completed': 'Completed ✅', 'not our props': 'Not our props ❌' };
+var STATUS_LABEL = { 'processing': 'Processing ⏳', 'in progress': 'In progress ⏳', 'completed': 'Completed ✅', 'solved': 'Solved ✅', 'not our props': 'Not our props ❌' };
 function statusLabel(s) { s = String(s || '').trim(); return s ? (STATUS_LABEL[s.toLowerCase()] || s) : ''; }
 function done(j) {
   lastTicket = j.ticket || '';
@@ -292,6 +334,112 @@ function reset() {
   $('res').classList.add('hid'); $('form').classList.remove('hid');
 }
 
+/* ---------- Status lookup ---------- */
+var lkSeq = 0, lkPrev = 'form', lkBusy = false;
+var MOCK = [
+  { ticket: 'F-1001234567890.1796325609446', txn: 'N261128000021199495035500', site: 'Jugabet AR', date: '2026-12-03T19:20:11Z', amount: 50000, currency: 'ARS', status: 'Processing' },
+  { ticket: 'F-1001234567890.1796300000000', txn: '202611026680873', site: 'Jugabet AR', date: '2026-12-03T11:02:40Z', amount: 150, currency: 'BRL', status: 'In progress' },
+  { ticket: 'F-1001234567890.1795115607205', txn: '123456789', site: 'Roobet BR', date: '2026-11-19T19:13:28Z', amount: 50, currency: 'ARS', status: 'Not our props' },
+  { ticket: 'F-1001234567890.1795114865508', txn: '12347897', site: 'Roobet BR', date: '2026-11-19T19:01:08Z', amount: 5000.5, currency: 'ARS', status: 'Completed' },
+  { ticket: 'F-1001234567890.1793732467312', txn: '555000111', site: 'Jugabet AR', date: '2026-11-03T19:01:08Z', amount: 320, currency: 'ARS', status: 'Solved' }
+];
+function mock(b) {
+  return new Promise(function (res) {
+    setTimeout(function () {
+      var multi = !!(cfg && cfg.multi);
+      if (b.mode !== 'txn') return res({ status: 'ok', mode: 'list', found: true, tickets: MOCK, multi: multi });
+      if (b.txn === '999') return res({ status: 'error', message: 'We could not check this transaction right now. Please try again in a few minutes.' });
+      var hit = MOCK.filter(function (t) { return t.txn.toLowerCase() === String(b.txn).toLowerCase(); });
+      res({ status: 'ok', mode: 'txn', found: hit.length > 0, tickets: hit, multi: multi });
+    }, 450);
+  });
+}
+function lkRequest(b) {
+  if (!F.ENDPOINT || !F.LOOKUP_URL) return mock(b);
+  var fd = new FormData();
+  fd.append('action', 'status'); fd.append('initData', (tg && tg.initData) || ''); fd.append('code', F.code || '');
+  Object.keys(b).forEach(function (k) { fd.append(k, b[k]); });
+  return fetch(F.LOOKUP_URL, { method: 'POST', body: fd }).then(function (r) { return r.json(); });
+}
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''); }
+function pill(s) { var p = el('span', 'pill s-' + slug(s), statusLabel(s) || 'Processing ⏳'); return p; }
+function fmtDate(iso) {
+  var d = new Date(iso); if (!iso || isNaN(d.getTime())) return '';
+  try { return d.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch (e) { return d.toLocaleString(); }
+}
+function fmtAmt(a, c) { if (a == null || a === '') return ''; var n = Number(a); if (isNaN(n)) return ''; return n.toLocaleString(undefined, { maximumFractionDigits: 2 }) + (c ? ' ' + c : ''); }
+function kv(k, v) { var d = el('div', 'kv'); d.appendChild(el('span', 'k', k)); d.appendChild(el('span', 'v', v)); return d; }
+function detailCard(t) {
+  var c = el('div', 'card');
+  c.appendChild(pill(t.status));
+  if (t.txn) c.appendChild(kv('TXN_ID', t.txn));
+  c.appendChild(kv('Ticket ID', t.ticket));
+  var d = fmtDate(t.date); if (d) c.appendChild(kv('Reported', d));
+  var a = fmtAmt(t.amount, t.currency); if (a) c.appendChild(kv('Amount', a));
+  if (t.site) c.appendChild(kv('Site', t.site));
+  return c;
+}
+function rowFor(t, multi) {
+  var b = el('button', 'rw'); b.type = 'button';
+  var m = el('div', 'm'); m.appendChild(el('b', null, t.txn || t.ticket));
+  var sub = [fmtDate(t.date), fmtAmt(t.amount, t.currency), multi ? t.site : ''].filter(Boolean).join(' · ');
+  if (sub) m.appendChild(el('small', null, sub));
+  b.appendChild(m); b.appendChild(pill(t.status));
+  b.addEventListener('click', function () { var r = $('lk-res'); r.textContent = ''; r.appendChild(detailCard(t)); try { r.scrollIntoView({ block: 'nearest' }); } catch (e) {} });
+  return b;
+}
+function lkErr(msg) { var e = $('lk-err'); e.textContent = msg || ''; e.classList.toggle('hid', !msg); $('lk-txn').classList.toggle('bad', !!msg); }
+function lkLoad() {
+  var seq = ++lkSeq, list = $('lk-list');
+  list.textContent = ''; list.appendChild(el('div', 'lk-msg', 'Loading…'));
+  var fail = function (m) {
+    list.textContent = ''; list.appendChild(el('div', 'lk-msg', m));
+    var r = el('button', 'btn2', 'Try again'); r.type = 'button'; r.style.alignSelf = 'center'; r.addEventListener('click', lkLoad); list.appendChild(r);
+  };
+  lkRequest({ mode: 'list' }).then(function (j) {
+    if (seq !== lkSeq) return;
+    if (!j || j.status !== 'ok') return fail(tr(j && j.message));
+    list.textContent = '';
+    if (!j.tickets || !j.tickets.length) { list.appendChild(el('div', 'lk-msg', 'No requests yet. Once you report a transaction, it will show up here.')); return; }
+    j.tickets.forEach(function (t) { list.appendChild(rowFor(t, j.multi)); });
+  }).catch(function () { if (seq === lkSeq) fail('Connection problem. Check your internet and try again.'); });
+}
+function lkSearch(ev) {
+  ev.preventDefault(); if (lkBusy) return; lkErr('');
+  var txn = $('lk-txn').value.replace(/\s+/g, '');
+  if (!txn) return lkErr('Enter the TXN_ID of the transaction.');
+  if (!/\d/.test(txn)) return lkErr('The TXN_ID must include numbers. Enter the real TXN_ID.');
+  lkBusy = true; $('lk-go').disabled = true; $('lk-go').textContent = 'Searching…'; $('lk-res').textContent = '';
+  var done = function () { lkBusy = false; $('lk-go').disabled = false; $('lk-go').textContent = 'Search'; };
+  lkRequest({ mode: 'txn', txn: txn }).then(function (j) {
+    done();
+    if (!j || j.status !== 'ok') return lkErr(tr(j && j.message));
+    var box = $('lk-res'); box.textContent = '';
+    if (!j.found || !j.tickets || !j.tickets.length) {
+      var c = el('div', 'card'); c.appendChild(el('b', null, 'No request found'));
+      c.appendChild(el('p', null, 'We could not find a request for TXN_ID ' + txn + ' in this group. If you have not reported it yet, you can do it now.'));
+      var g = el('button', 'go sec', 'Report this transaction'); g.type = 'button'; g.addEventListener('click', function () { reportTxn(txn); }); c.appendChild(g);
+      box.appendChild(c); return;
+    }
+    j.tickets.slice(0, 3).forEach(function (t) { box.appendChild(detailCard(t)); });
+  }).catch(function () { done(); lkErr('Connection problem. Check your internet and try again.'); });
+}
+function setNav(open) {
+  $('ic-s').classList.toggle('hid', open); $('ic-b').classList.toggle('hid', !open);
+  $('lk-open-t').textContent = open ? 'Back' : 'Check status';
+  $('lk-open').setAttribute('aria-label', open ? 'Back' : 'Check transaction status');
+  try { if (tg && tg.BackButton) { if (open) tg.BackButton.show(); else tg.BackButton.hide(); } } catch (e) {}
+}
+function openLookup() {
+  lkPrev = $('res').classList.contains('hid') ? 'form' : 'res';
+  $('form').classList.add('hid'); $('res').classList.add('hid'); $('lookup').classList.remove('hid');
+  $('lk-res').textContent = ''; lkErr(''); setNav(true); lkLoad();
+}
+function closeLookup() { $('lookup').classList.add('hid'); $(lkPrev).classList.remove('hid'); setNav(false); }
+function reportTxn(txn) { $('lookup').classList.add('hid'); setNav(false); reset(); $('txn').value = txn; try { $('amount').focus({ preventScroll: true }); } catch (e) {} }
+function toggleLookup() { if ($('lookup').classList.contains('hid')) openLookup(); else closeLookup(); }
+
 /* ---------- Wiring ---------- */
 $('form').addEventListener('submit', submit);
 $('country-f').addEventListener('click', function (e) { var b = e.target.closest('button[data-c]'); if (b) { setCountry(b.getAttribute('data-c')); clearErr(); } });
@@ -308,10 +456,16 @@ document.addEventListener('paste', function (e) {
 });
 $('res-close').addEventListener('click', function () { if (tg && tg.close) tg.close(); else reset(); });
 $('res-new').addEventListener('click', reset);
+$('res-check').addEventListener('click', openLookup);
+$('lk-open').addEventListener('click', toggleLookup);
+$('lk-form').addEventListener('submit', lkSearch);
+$('lk-refresh').addEventListener('click', function () { $('lk-res').textContent = ''; lkLoad(); });
+$('lk-txn').addEventListener('input', function () { lkErr(''); });
+try { if (tg && tg.BackButton) tg.BackButton.onClick(function () { if (!$('lookup').classList.contains('hid')) closeLookup(); }); } catch (e) {}
 ['txn', 'amount', 'cpf', 'email', 'merchant', 'comment'].forEach(function (i) { $(i).addEventListener('input', function () { this.classList.remove('bad'); }); });
 
 /* ---------- Start ---------- */
-function show() { $('ld').classList.add('hid'); $('form').classList.remove('hid'); }
+function show() { $('ld').classList.add('hid'); if ($('lookup').classList.contains('hid') && $('res').classList.contains('hid')) $('form').classList.remove('hid'); $('lk-open').classList.remove('hid'); }
 if (!F.ENDPOINT) { /* demo mode (no backend): scenario picker */
   var q = (/[?&]demo=(\w+)/.exec(location.search) || [])[1];
   $('demo').classList.remove('hid');
@@ -320,10 +474,10 @@ if (!F.ENDPOINT) { /* demo mode (no backend): scenario picker */
   applyConfig(sanitize(DEMO[$('demo-sel').value])); show();
 } else {
   var cached = readCache(), shown = false;
-  var VER = 'v4.7';
+  var VER = 'v4.8';
   var diag = function (why) { return VER + ' · code: ' + (F.code || 'none') + ' · src: ' + F.src + ' · ' + why; };
   var fatal = function (h, p, why) {
-    $('ld').classList.add('hid'); $('form').classList.add('hid');
+    $('ld').classList.add('hid'); $('form').classList.add('hid'); $('lookup').classList.add('hid'); $('lk-open').classList.add('hid');
     $('fatal-h').textContent = h; $('fatal-p').textContent = p; $('fatal-d').textContent = diag(why);
     $('fatal').classList.remove('hid');
   };
