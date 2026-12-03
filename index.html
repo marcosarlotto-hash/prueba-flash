@@ -102,7 +102,7 @@ input:focus,textarea:focus,.seg:focus-within{border-color:var(--ink);box-shadow:
     <div class="f hid" id="country-f"><span class="lbl" id="country-l">Country</span>
       <div class="seg" role="group" aria-labelledby="country-l"><button type="button" data-c="AR" aria-pressed="false">Argentina</button><button type="button" data-c="BR" aria-pressed="false">Brazil</button></div></div>
   </div>
-  <div class="f"><label for="txn">Transaction Number (TXN_ID)</label><input type="text" id="txn" maxlength="30" inputmode="numeric" autocapitalize="off" spellcheck="false" placeholder="Numbers only"></div>
+  <div class="f"><label for="txn">Transaction Number (TXN_ID)</label><input type="text" id="txn" maxlength="30" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. 123456789"></div>
   <div class="grid">
     <div class="f" id="amt-f"><label for="amount" id="amount-l">Amount</label><input type="text" id="amount" inputmode="decimal" placeholder="0.00"></div>
     <div class="f" id="cpf-f"><label for="cpf">CPF</label><input type="text" id="cpf" maxlength="40" autocapitalize="off" spellcheck="false" placeholder="CPF"></div>
@@ -123,7 +123,7 @@ input:focus,textarea:focus,.seg:focus-within{border-color:var(--ink);box-shadow:
   <option value="ar">Argentina only</option><option value="br">Brazil only</option><option value="both">Argentina + Brazil</option>
   <option value="multi_ar">Multi-site · AR</option><option value="multi_br">Multi-site · BR</option><option value="multi_both">Multi-site · AR + BR</option></select></div>
 </main>
-<div id="ver">v4.6</div>
+<div id="ver">v4.7</div>
 <script>
 (function () {
 'use strict';
@@ -244,7 +244,7 @@ function collect() {
   if (cfg.countries.length > 1 && !country) return showErr('Select the country.', $('country-f').querySelector('.seg'));
   var txn = $('txn').value.replace(/\s+/g, '');
   if (!txn) return showErr('Enter the Transaction Number (TXN_ID).', $('txn'));
-  if (!/^\d+$/.test(txn)) return showErr('The Transaction Number (TXN_ID) must contain numbers only.', $('txn'));
+  if (!/\d/.test(txn)) return showErr('The Transaction Number (TXN_ID) must include numbers. Enter the real TXN_ID.', $('txn'));
   var amt = parseAmount($('amount').value);
   if (isNaN(amt) || !(amt > 0)) return showErr('Enter a valid amount.', $('amount'));
   var cpf = '';
@@ -320,7 +320,7 @@ if (!F.ENDPOINT) { /* demo mode (no backend): scenario picker */
   applyConfig(sanitize(DEMO[$('demo-sel').value])); show();
 } else {
   var cached = readCache(), shown = false;
-  var VER = 'v4.6';
+  var VER = 'v4.7';
   var diag = function (why) { return VER + ' · code: ' + (F.code || 'none') + ' · src: ' + F.src + ' · ' + why; };
   var fatal = function (h, p, why) {
     $('ld').classList.add('hid'); $('form').classList.add('hid');
